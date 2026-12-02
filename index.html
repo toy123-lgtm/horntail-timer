@@ -111,6 +111,12 @@ body.locked #gate{display:flex}
 #gateForm .btn{width:100%;padding:10px}
 #gateErr{color:var(--red);font-size:13px;min-height:16px}
 @media(max-width:900px){.parties{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+@media (pointer:coarse){
+.timer .ic{min-width:34px;min-height:34px;display:flex;align-items:center;justify-content:center}
+.timer .loop{left:6px}.timer .reset{left:42px}.timer .mute{right:6px}
+.ph .x,.cd .stp,.mem .del,.menu{min-width:34px;min-height:34px}
+.mem .row .cd .stp{padding:6px 10px}
+}
 </style>
 </head>
 <body class="locked">
@@ -125,7 +131,7 @@ body.locked #gate{display:flex}
   <div class="ptitle"><h2>원정대 관리</h2><small id="cnt"></small></div>
   <div class="parties" id="parties"></div>
   <div id="sections"></div>
-  <div class="hint">시간을 누르면 수정 (mm:ss) · 정지=멈춘 시간에서 이어서, ↺=처음 시간으로 · 반복 · 소리 끄기(이 기기만) · 타이머·파티·직업 설정은 공대원 전원에게 실시간으로 공유됩니다</div>
+  <div class="hint">시간을 누르면 수정 (mm:ss) · 스위치 켜기=처음부터 시작, 끄기=처음 시간으로 초기화 · 반복 · 소리 끄기(이 기기만) · 타이머·파티·직업 설정은 공대원 전원에게 실시간으로 공유됩니다</div>
 </main>
 <script>
 /* ===== 서버(실시간 DB) 설정 ===== */
@@ -474,6 +480,10 @@ function tickRaid(){
 document.getElementById("rGo").onclick=()=>{beep(0.0001,.01,.0001);dbSet("raid",{s:stamp()})};
 document.getElementById("rStop").onclick=()=>{if(confirm("레이드를 종료하고 총 소요 시간을 기록합니다. 전원에게 적용됩니다."))dbPatch("raid",{e:stamp()})};
 document.getElementById("rReset").onclick=()=>{if(confirm("레이드 경과 시간을 초기화합니다. 전원에게 적용됩니다."))dbSet("raid",null)};
+let wl=null;
+async function keepAwake(){try{if(navigator.wakeLock&&!wl&&!document.hidden){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}}catch(e){}}
+["click","touchstart","keydown"].forEach(ev=>document.addEventListener(ev,keepAwake,{once:false,passive:true}));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake()});
 function loop(){tick();tickMembers();tickRaid()}
 try{const w=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),100)"],{type:"text/javascript"})));w.onmessage=loop}catch(e){setInterval(loop,200)}
 
