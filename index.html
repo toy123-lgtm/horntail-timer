@@ -223,7 +223,7 @@ const stamp=()=>synced?Math.round(now()):{".sv":"timestamp"};
 async function syncClock(){ // 여러 번 재서 왕복이 가장 짧은 값을 사용 (지연에 의한 오차 최소화)
   let best=null;
   for(let i=0;i<5;i++){
-    try{const t0=Date.now();const r=await fetch(`${DBU}/rooms/_t.json`,{method:"PUT",body:JSON.stringify({".sv":"timestamp"})});
+    try{const t0=Date.now();const r=await fetch(`${DBU}/rooms/${ROOM}/_t.json`,{method:"PUT",body:JSON.stringify({".sv":"timestamp"})});
       const sv_=await r.json();const t1=Date.now();
       if(typeof sv_==="number"){const rtt=t1-t0;if(!best||rtt<best.rtt){best={rtt,off:sv_-(t0+t1)/2};offset=best.off;synced=true}}}catch(e){}
     await new Promise(r=>setTimeout(r,150));
