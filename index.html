@@ -212,10 +212,19 @@ function connect(){
   es.addEventListener("put",e=>{const d=JSON.parse(e.data);setIn(d.path,d.data);ready=true;setConn(true);changed()});
   es.addEventListener("patch",e=>{const d=JSON.parse(e.data),base=d.path==="/"?"":d.path;for(const k in d.data)setIn(base+"/"+k,d.data[k]);changed()});
 }
-async function syncClock(){
-  try{const t0=Date.now();const r=await fetch(`${DBU}/rooms/_t.json`,{method:"PUT",body:JSON.stringify({".sv":"timestamp"})});
-    const s=await r.json();const t1=Date.now();if(typeof s==="number")offset=s-(t0+t1)/2}catch(e){}
+let synced=false;
+const stamp=()=>synced?Math.round(now()):{".sv":"timestamp"};
+async function syncClock(){ // 여러 번 재서 왕복이 가장 짧은 값을 사용 (지연에 의한 오차 최소화)
+  let best=null;
+  for(let i=0;i<5;i++){
+    try{const t0=Date.now();const r=await fetch(`${DBU}/rooms/_t.json`,{method:"PUT",body:JSON.stringify({".sv":"timestamp"})});
+      const sv_=await r.json();const t1=Date.now();
+      if(typeof sv_==="number"){const rtt=t1-t0;if(!best||rtt<best.rtt){best={rtt,off:sv_-(t0+t1)/2};offset=best.off;synced=true}}}catch(e){}
+    await new Promise(r=>setTimeout(r,150));
+  }
 }
+setInterval(()=>{if(!document.hidden)syncClock()},120000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncClock()});
 
 /* 변경이 생기면 한 번에 다시 그림 */
 let pend=false,deferred=false;
@@ -279,7 +288,7 @@ function build(){
     root.appendChild(sec);
   });
 }
-function startRec(T){return {s:{".sv":"timestamp"},d:T.dur(),l:T.loop()}}
+function startRec(T){return {s:stamp(),d:T.dur(),l:T.loop()}}
 function startT(T){dbSet("timers/"+T.id,startRec(T))}
 function vis(T,running){
   if(T.vrun===running)return;T.vrun=running;
@@ -450,7 +459,7 @@ document.getElementById("resetCfg").onclick=e=>{
  el.onchange=()=>{const v=parse(el.value);if(v&&v>0)dbSet("mcfg/dead",v);el.value=fmt(deadSec())}}
 
 build();renderParties();
-connect();syncClock();setInterval(syncClock,300000);
+connect();syncClock();
 /* 백그라운드 탭에서도 정확히 울리도록 워커 타이머 사용 */
 const hms=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 function tickRaid(){
@@ -462,11 +471,11 @@ function tickRaid(){
     document.getElementById("rGo").disabled=st!=="idle";document.getElementById("rStop").disabled=st!=="run";document.getElementById("rReset").disabled=st==="idle";
     document.getElementById("rs").textContent=st==="fin"?"종료됨 · 총 소요 시간":st==="run"?"진행 중":"";}
 }
-document.getElementById("rGo").onclick=()=>{beep(0.0001,.01,.0001);dbSet("raid",{s:{".sv":"timestamp"}})};
-document.getElementById("rStop").onclick=()=>{if(confirm("레이드를 종료하고 총 소요 시간을 기록합니다. 전원에게 적용됩니다."))dbPatch("raid",{e:{".sv":"timestamp"}})};
+document.getElementById("rGo").onclick=()=>{beep(0.0001,.01,.0001);dbSet("raid",{s:stamp()})};
+document.getElementById("rStop").onclick=()=>{if(confirm("레이드를 종료하고 총 소요 시간을 기록합니다. 전원에게 적용됩니다."))dbPatch("raid",{e:stamp()})};
 document.getElementById("rReset").onclick=()=>{if(confirm("레이드 경과 시간을 초기화합니다. 전원에게 적용됩니다."))dbSet("raid",null)};
 function loop(){tick();tickMembers();tickRaid()}
-try{const w=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),200)"],{type:"text/javascript"})));w.onmessage=loop}catch(e){setInterval(loop,200)}
+try{const w=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),100)"],{type:"text/javascript"})));w.onmessage=loop}catch(e){setInterval(loop,200)}
 
 /* 간이 비밀번호 게이트 (정적 페이지라 완전한 보안은 아님) */
 const PW_HASH="477239e30fd85380b09df0767a8519b7e5287905d3dd81b0fc2d78afd6657aa9",GK="ht-gate-ok";
