@@ -90,7 +90,11 @@ main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
 .timer .loop.on{opacity:1;color:var(--acc2)}
 .timer .mute.on{opacity:1;color:var(--red)}
 .timer .go{width:80px;border:0;background:var(--acc);color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
-.timer .go:hover{filter:brightness(1.12)}.timer.run .go{background:#3c3c55}
+.timer .go{position:relative;background:transparent;font-size:0;border-left:1px solid var(--line)}
+.timer .go::before{content:"";position:absolute;left:50%;top:50%;width:48px;height:26px;margin:-13px 0 0 -24px;border-radius:13px;background:#5a5a66;transition:background .2s}
+.timer .go::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:margin .2s}
+.timer .go:hover::before{filter:brightness(1.15)}
+.timer.run .go::before{background:#3ddc97}.timer.run .go::after{margin-left:1px}
 .timer.warn .tm{color:var(--amber)}
 .timer.done{animation:fl .45s 4}
 @keyframes fl{50%{background:#4a2428;border-color:var(--red)}}
@@ -258,7 +262,7 @@ function build(){
       T.bl.onclick=()=>{const n=T.loop()?0:1;dbSet(`cfg/${T.id}/l`,n);if(g("timers/"+T.id))dbSet(`timers/${T.id}/l`,n)};
       T.bm.onclick=()=>{local.mute[T.id]=!isMuted(T.id);saveLocal();T.sync()};
       T.br.onclick=()=>dbSet("timers/"+T.id,null);
-      T.go.onclick=()=>startT(T);
+      T.go.onclick=()=>T.vrun?dbSet("timers/"+T.id,null):startT(T);
       T.tm.onclick=()=>{
         if(T.vrun||T.editing||g("timers/"+T.id))return;T.editing=true;
         const inp=document.createElement("input");inp.value=fmt(T.dur());T.tm.innerHTML="";T.tm.appendChild(inp);inp.focus();inp.select();
@@ -275,7 +279,7 @@ function startRec(T){return {s:{".sv":"timestamp"},d:T.dur(),l:T.loop()}}
 function startT(T){dbSet("timers/"+T.id,startRec(T))}
 function vis(T,running){
   if(T.vrun===running)return;T.vrun=running;
-  T.go.textContent=running?"다시":"시작";T.go.title=running?"누르면 처음 시간부터 다시 시작":"누르면 시작";T.el.classList.toggle("run",running);
+  T.go.textContent=running?"끄기":"켜기";T.go.title=running?"켜짐 - 누르면 끄고 처음 시간으로 되돌림":"꺼짐 - 누르면 처음부터 시작";T.el.classList.toggle("run",running);
   if(!running){T.el.classList.remove("warn");T.bar.style.width="0"}
 }
 function ring(T){if(!isMuted(T.id))alarm();T.el.classList.remove("done");void T.el.offsetWidth;T.el.classList.add("done")}
