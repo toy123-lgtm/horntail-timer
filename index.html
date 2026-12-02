@@ -484,7 +484,16 @@ let wl=null;
 async function keepAwake(){try{if(navigator.wakeLock&&!wl&&!document.hidden){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}}catch(e){}}
 ["click","touchstart","keydown"].forEach(ev=>document.addEventListener(ev,keepAwake,{once:false,passive:true}));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake()});
-function loop(){tick();tickMembers();tickRaid()}
+let lastTitle="";
+function tickTitle(){ // 다른 탭/창에 있어도 탭 제목으로 가장 급한 타이머 확인
+  let best=null;
+  timers.forEach(T=>{const r=g("timers/"+T.id);if(!r||!r.s||r.p!=null)return;
+    const d=r.d||T.dur(),el=(now()-r.s)/1000;let rem=r.l?d-(el-Math.floor(el/d)*d):d-el;
+    if(rem>0&&(!best||rem<best.rem))best={rem,n:T.nm()}});
+  const t=best?`${fmt(best.rem)} ${best.n} · 에필로그 혼테일`:"에필로그 혼테일 타이머";
+  if(t!==lastTitle){lastTitle=t;document.title=t}
+}
+function loop(){tick();tickMembers();tickRaid();tickTitle()}
 try{const w=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),100)"],{type:"text/javascript"})));w.onmessage=loop}catch(e){setInterval(loop,200)}
 
 /* 간이 비밀번호 게이트 (정적 페이지라 완전한 보안은 아님) */
