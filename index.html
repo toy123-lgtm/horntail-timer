@@ -126,7 +126,7 @@ body.locked #gate{display:flex}
 <div class="sub"><span>입장과 동시에 눌러주세요.</span><span id="conn" style="font-size:12px">○ 연결 중…</span><button class="btn green" id="startAll">시작</button><button class="btn" id="resetAll" title="모든 타이머를 멈추고 처음 시간으로 되돌립니다(전원 적용)">전체 리셋</button>
   <span class="vol">🔊<input type="range" id="vol" min="0" max="100"></span>
   <span class="vol">사망 <input class="tin" id="dDur"></span><button class="btn" id="jobBtn">직업·스킬 설정</button>
-  <button class="btn acc" id="testSnd">소리 테스트</button><button class="btn" id="resetCfg" title="직접 바꾼 타이머 시간을 기본값(40초, 5분 등)으로 되돌립니다(전원 적용)">기본 시간 복원</button></div>
+  <button class="btn" id="pipBtn" title="게임 위에 떠 있는 작은 타이머 창 (Chrome·Edge PC)">📌 미니 창</button><button class="btn acc" id="testSnd">소리 테스트</button><button class="btn" id="resetCfg" title="직접 바꾼 타이머 시간을 기본값(40초, 5분 등)으로 되돌립니다(전원 적용)">기본 시간 복원</button></div>
 <main>
   <div class="ptitle"><h2>원정대 관리</h2><small id="cnt"></small></div>
   <div class="parties" id="parties"></div>
@@ -493,7 +493,41 @@ function tickTitle(){ // 다른 탭/창에 있어도 탭 제목으로 가장 급
   const t=best?`${fmt(best.rem)} ${best.n} · 에필로그 혼테일`:"에필로그 혼테일 타이머";
   if(t!==lastTitle){lastTitle=t;document.title=t}
 }
-function loop(){tick();tickMembers();tickRaid();tickTitle()}
+/* ===== 미니 창 (Document Picture-in-Picture) ===== */
+let pipWin=null,pipLast="";
+const PIP_CSS=`body{margin:0;background:#18181b;color:#eee;font-family:Jua,"Malgun Gothic",sans-serif;padding:8px;user-select:none}
+.r{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;margin-bottom:4px;border-radius:8px;background:#26262c}
+.r b{font-weight:400;font-size:22px;letter-spacing:1px}.r span{font-size:14px;color:#bbb}
+.r.w{background:#4a2a1a}.r.w b{color:#ffb454}.top{font-size:13px;color:#999;display:flex;justify-content:space-between;margin-bottom:6px}
+.top b{color:#3ddc97;font-weight:400}.top i{color:#ff6b6b;font-style:normal}.e{color:#777;font-size:13px;text-align:center;padding:14px 0}`;
+function tickPip(){
+  if(!pipWin)return;
+  const rows=[];
+  timers.forEach(T=>{const r=g("timers/"+T.id);if(!r||!r.s)return;
+    const d=r.d||T.dur(),el=(now()-r.s)/1000;let rem=r.l?d-(el-Math.floor(el/d)*d):d-el;
+    if(rem>0)rows.push({rem,n:T.nm()})});
+  rows.sort((a,b)=>a.rem-b.rem);
+  const rd=g("raid");const rt=rd&&rd.s?hms(((rd.e||now())-rd.s)/1000):"--:--:--";
+  const dead=document.getElementById("cnt")?.textContent.match(/사망 (\d+)/)?.[1]||0;
+  const esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const h=`<div class="top"><span>⏱ <b>${rt}</b></span>${dead>0?`<i>사망 ${dead}</i>`:""}</div>`+
+    (rows.length?rows.map(x=>`<div class="r${x.rem<=10?" w":""}"><span>${esc(x.n)}</span><b>${fmt(x.rem)}</b></div>`).join(""):`<div class="e">돌아가는 타이머 없음</div>`);
+  if(h!==pipLast){pipLast=h;pipWin.document.getElementById("v").innerHTML=h}
+}
+document.getElementById("pipBtn").onclick=async()=>{
+  if(pipWin){pipWin.close();return}
+  if(!window.documentPictureInPicture){alert("미니 창은 PC용 Chrome·Edge(116 이상)에서만 됩니다.");return}
+  try{
+    pipWin=await documentPictureInPicture.requestWindow({width:260,height:320});
+    const d=pipWin.document;d.title="혼테일 미니";
+    const lk=d.createElement("link");lk.rel="stylesheet";lk.href="https://fonts.googleapis.com/css2?family=Jua&display=swap";d.head.appendChild(lk);
+    const st=d.createElement("style");st.textContent=PIP_CSS;d.head.appendChild(st);
+    const v=d.createElement("div");v.id="v";d.body.appendChild(v);pipLast="";tickPip();
+    document.getElementById("pipBtn").textContent="📌 미니 창 닫기";
+    pipWin.addEventListener("pagehide",()=>{pipWin=null;document.getElementById("pipBtn").textContent="📌 미니 창"});
+  }catch(e){pipWin=null;alert("미니 창을 열 수 없습니다: "+e.message)}
+};
+function loop(){tick();tickMembers();tickRaid();tickTitle();tickPip()}
 try{const w=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),100)"],{type:"text/javascript"})));w.onmessage=loop}catch(e){setInterval(loop,200)}
 
 /* 간이 비밀번호 게이트 (정적 페이지라 완전한 보안은 아님) */
