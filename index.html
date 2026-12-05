@@ -93,11 +93,12 @@ main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
 .timer .loop.on{opacity:1;color:var(--acc2)}
 .timer .mute.on{opacity:1;color:var(--red)}
 .timer .go{width:80px;border:0;background:var(--acc);color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
-.timer .go{position:relative;background:transparent;font-size:0;border-left:1px solid var(--line)}
-.timer .go::before{content:"";position:absolute;left:50%;top:50%;width:48px;height:26px;margin:-13px 0 0 -24px;border-radius:13px;background:#5a5a66;transition:background .2s}
-.timer .go::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:margin .2s}
+.timer .go{position:relative;background:transparent;font-size:0;border-left:1px solid var(--line);width:100px;flex:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.timer .go:hover,.timer .go:active{background:#ffffff0d}
+.timer .go::before{content:"";position:absolute;left:50%;top:50%;width:66px;height:36px;margin:-18px 0 0 -33px;border-radius:18px;background:#5a5a66;transition:background .2s}
+.timer .go::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -30px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:margin .2s}
 .timer .go:hover::before{filter:brightness(1.15)}
-.timer.run .go::before{background:#3ddc97}.timer.run .go::after{margin-left:1px}
+.timer.run .go::before{background:#3ddc97}.timer.run .go::after{margin-left:0}
 .timer.warn .tm{color:var(--amber)}
 .timer.done{animation:fl .45s 4}
 @keyframes fl{50%{background:#4a2428;border-color:var(--red)}}
