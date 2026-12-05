@@ -198,8 +198,8 @@ function sv(v){ // 서버 시각 표시(.sv)를 지금(서버 기준) 시각으�
   if(v&&typeof v==="object"){if(v[".sv"]==="timestamp")return now();const r={};for(const k in v)r[k]=sv(v[k]);return r}
   return v;
 }
-function send(method,path,body){
-  fetch(`${DBU}/rooms/${ROOM}${path?"/"+path:""}.json`,{method,body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw 0}).catch(()=>setConn(false));
+function send(method,path,body,n=0){ // 실패하면 1초 간격으로 다시 보냄 (잠깐 끊겨도 누른 게 사라지지 않게)
+  fetch(`${DBU}/rooms/${ROOM}${path?"/"+path:""}.json`,{method,body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw 0}).catch(()=>{setConn(false);if(n<8)setTimeout(()=>send(method,path,body,n+1),1000)});
 }
 function dbSet(path,val){setIn(path,sv(val));changed();send("PUT",path,val)}
 function dbPatch(path,obj){for(const k in obj)setIn(path+"/"+k,sv(obj[k]));changed();send("PATCH",path,obj)}
@@ -212,7 +212,7 @@ let es=null;
 function connect(){
   try{es=new EventSource(`${DBU}/rooms/${ROOM}.json`)}catch(e){setConn(false);return}
   es.onopen=()=>setConn(true);
-  es.onerror=()=>setConn(false);
+  es.onerror=()=>{setConn(false);if(es.readyState===2){es=null;setTimeout(connect,3000)}};
   es.addEventListener("put",e=>{const d=JSON.parse(e.data);setIn(d.path,d.data);ready=true;setConn(true);changed()});
   es.addEventListener("patch",e=>{const d=JSON.parse(e.data),base=d.path==="/"?"":d.path;for(const k in d.data)setIn(base+"/"+k,d.data[k]);changed()});
 }
@@ -340,14 +340,18 @@ const jobNames=()=>Object.entries(g("jobs")||{}).map(([n,v])=>({n,o:v&&v.o})).so
 const skillsOf=j=>Object.entries((g("jobs/"+j)||{}).sk||{}).map(([id,s])=>({id,...s})).sort(byO);
 const membersOf=pi=>Object.entries(g("parties/"+pi)||{}).map(([id,m])=>({id,...m})).sort(byO);
 const deadSec=()=>g("mcfg/dead")??900;
+const endOf=o=>(typeof o.s==="number"&&o.tot>0)?o.s+o.tot*1000:o.end;
+const cdRec=tot=>({s:stamp(),tot,end:Math.round(now()+tot*1000)});
 let cdRefs=[];const fired=new Set();
 function tickMembers(){
   const t=now();let any=false;
   cdRefs.forEach(({path,o,c})=>{
     if(o.st>0){const s=fmt(Math.floor((t-o.st)/1000));if(c.dataset.s!==s){c.dataset.s=s;c.querySelector(".t").innerHTML=segs(s)}c.querySelector(".pg").style.width="0";c.classList.add("up");return}
     if(o.p!=null){const s=fmt(o.p);if(c.dataset.s!==s){c.dataset.s=s;c.querySelector(".t").innerHTML=segs(s)}c.querySelector(".pg").style.width=Math.min(100,o.p/(o.tot||1)*100)+"%";return}
-    const rem=(o.end-t)/1000;
-    if(rem<=0){const key=path+":"+o.end;if(!fired.has(key)){fired.add(key);alarm();dbSet(path,null)}any=true;return}
+    const end=endOf(o),rem=(end-t)/1000;
+    if(rem<=0){const key=path+":"+end;if(!fired.has(key)){fired.add(key);if(-rem<5)alarm()}
+      if(synced&&-rem>1.5)dbSet(path,null); // 시각 보정된 기기만 지움 (시계 빠른 기기가 남의 타이머를 일찍 지우지 않게)
+      any=true;return}
     const s=fmt(rem);
     if(c.dataset.s!==s){c.dataset.s=s;c.querySelector(".t").innerHTML=segs(s)}
     c.querySelector(".pg").style.width=Math.min(100,rem/(o.tot||1)*100)+"%";
@@ -382,12 +386,12 @@ function renderParties(){
       sel.onchange=()=>{const v=sel.value;sel.blur();dbSet(base+"/tag",v)};
       const row=e.querySelector(".row");
       if(dead)row.appendChild(cdEl("사망",base+"/d",m.d));
-      else row.appendChild(btnEl("🪦 사망",()=>{const s=deadSec();dbSet(base+"/d",{end:now()+s*1000,tot:s})}));
+      else row.appendChild(btnEl("🪦 사망",()=>{const s=deadSec();dbSet(base+"/d",cdRec(s))}));
       skillsOf(m.tag).forEach(s=>{
         const o=(m.sk&&m.sk[s.id])||{},sp=`${base}/sk/${s.id}`;
         if(s.t>0){
           if(o.end>0)row.appendChild(cdEl(s.n,sp,o));
-          else row.appendChild(btnEl("✨ "+s.n,()=>dbSet(sp,{end:now()+s.t*1000,tot:s.t})));
+          else row.appendChild(btnEl("✨ "+s.n,()=>dbSet(sp,cdRec(s.t))));
         }else{
           if(o.st>0)row.appendChild(cdEl(s.n,sp,o));
           else row.appendChild(btnEl("✨ "+s.n,()=>dbSet(sp,{st:now()})));
@@ -426,7 +430,7 @@ function drawCfg(){
     const box=document.createElement("div");box.className="jb";
     box.innerHTML=`<div class="jh"><span></span><button class="btn" data-a="dj">직업 삭제</button></div><div class="sl"></div><button class="btn" data-a="as">+ 스킬 추가</button>`;
     box.querySelector(".jh span").textContent=j;
-    box.querySelector("[data-a=dj]").onclick=()=>{dbSet("jobs/"+j,null);drawCfg()};
+    box.querySelector("[data-a=dj]").onclick=()=>{if(!confirm(j+" 직업과 스킬 설정을 지웁니다.\n공대원 전원에게 적용됩니다. 계속할까요?"))return;dbSet("jobs/"+j,null);drawCfg()};
     const sl=box.querySelector(".sl");
     skillsOf(j).forEach(s=>{
       const sp=`jobs/${j}/sk/${s.id}`;
@@ -435,7 +439,7 @@ function drawCfg(){
       const sn=r.querySelector(".sn"),st=r.querySelector(".st");sn.value=s.n;st.value=fmt(s.t);
       sn.onchange=()=>{const v=sn.value.trim();if(v)dbSet(sp+"/n",v);else sn.value=s.n};
       st.onchange=()=>{const v=st.value.trim()===""?0:parse(st.value);const t=v>0?v:0;st.value=fmt(t);dbSet(sp+"/t",t)};
-      r.querySelector("button").onclick=()=>{dbSet(sp,null);drawCfg()};
+      r.querySelector("button").onclick=()=>{if(!confirm(j+" - "+s.n+" 스킬을 지웁니다. 전원에게 적용됩니다."))return;dbSet(sp,null);drawCfg()};
       sl.appendChild(r);
     });
     box.querySelector("[data-a=as]").onclick=()=>{dbSet(`jobs/${j}/sk/k${Math.random().toString(36).slice(2,7)}`,{n:"새 스킬",t:0,o:now()});drawCfg()};
