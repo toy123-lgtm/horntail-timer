@@ -92,13 +92,10 @@ main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
 .timer .loop{left:12px}.timer .reset{left:40px}.timer .reset.on{opacity:.7}.timer.paused .tm{opacity:.5}.timer .mute{right:12px}
 .timer .loop.on{opacity:1;color:var(--acc2)}
 .timer .mute.on{opacity:1;color:var(--red)}
-.timer .go{width:80px;border:0;background:var(--acc);color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
-.timer .go{position:relative;background:transparent;font-size:0;border-left:1px solid var(--line);width:100px;flex:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.timer .go:hover,.timer .go:active{background:#ffffff0d}
-.timer .go::before{content:"";position:absolute;left:50%;top:50%;width:66px;height:36px;margin:-18px 0 0 -33px;border-radius:18px;background:#5a5a66;transition:background .2s}
-.timer .go::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -30px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:margin .2s}
-.timer .go:hover::before{filter:brightness(1.15)}
-.timer.run .go::before{background:#3ddc97}.timer.run .go::after{margin-left:0}
+.timer .go{width:100px;flex:none;border:0;border-left:1px solid var(--line);background:#2e2e3a;color:#cfcfdc;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s}
+.timer .go b{font-size:24px;font-weight:400;letter-spacing:1px;line-height:1}.timer .go small{font-size:12px;opacity:.75}
+.timer .go:hover{background:#3a3a48}.timer .go:active{filter:brightness(.9)}
+.timer.run .go{background:#2fbf80;color:#fff}.timer.run .go:hover{background:#36cf8b}
 .timer.warn .tm{color:var(--amber)}
 .timer.done{animation:fl .45s 4}
 @keyframes fl{50%{background:#4a2428;border-color:var(--red)}}
@@ -299,7 +296,7 @@ function startRec(T){return {s:stamp(),d:T.dur(),l:T.loop()}}
 function startT(T){dbSet("timers/"+T.id,startRec(T))}
 function vis(T,running){
   if(T.vrun===running)return;T.vrun=running;
-  T.go.textContent=running?"끄기":"켜기";T.go.title=running?"켜짐 - 누르면 끄고 처음 시간으로 되돌림":"꺼짐 - 누르면 처음부터 시작";T.el.classList.toggle("run",running);
+  T.go.innerHTML=running?"<b>ON</b><small>눌러서 끄기</small>":"<b>OFF</b><small>눌러서 시작</small>";T.go.title=running?"켜짐 - 누르면 끄고 처음 시간으로 되돌림":"꺼짐 - 누르면 처음부터 시작";T.el.classList.toggle("run",running);
   if(!running){T.el.classList.remove("warn");T.bar.style.width="0"}
 }
 function ring(T){if(!isMuted(T.id))alarm();T.el.classList.remove("done");void T.el.offsetWidth;T.el.classList.add("done")}
