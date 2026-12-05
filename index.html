@@ -350,7 +350,8 @@ function tickMembers(){
     if(o.p!=null){const s=fmt(o.p);if(c.dataset.s!==s){c.dataset.s=s;c.querySelector(".t").innerHTML=segs(s)}c.querySelector(".pg").style.width=Math.min(100,o.p/(o.tot||1)*100)+"%";return}
     const end=endOf(o),rem=(end-t)/1000;
     if(rem<=0){const key=path+":"+end;if(!fired.has(key)){fired.add(key);if(-rem<5)alarm()}
-      if(synced&&-rem>1.5)dbSet(path,null); // 시각 보정된 기기만 지움 (시계 빠른 기기가 남의 타이머를 일찍 지우지 않게)
+      if(c.dataset.s!=="00:00"){c.dataset.s="00:00";c.querySelector(".t").innerHTML=segs("00:00");c.querySelector(".pg").style.width="0"}
+      if(synced?-rem>1.5:-rem>60)dbSet(path,null); // 시각 보정된 기기만 지움 (시계 빠른 기기가 남의 타이머를 일찍 지우지 않게)
       any=true;return}
     const s=fmt(rem);
     if(c.dataset.s!==s){c.dataset.s=s;c.querySelector(".t").innerHTML=segs(s)}
@@ -518,7 +519,7 @@ function tickPip(){
   for(let pi=0;pi<5;pi++)membersOf(pi).forEach(m=>{const base=`parties/${pi}/${m.id}`;
     if(m.d&&m.d.end>0){const rem=(endOf(m.d)-t)/1000;if(rem>0)rows.push({rem,n:"🪦 "+m.name,k:1})}
     skillsOf(m.tag).forEach(sk=>{if(!(sk.t>0))return;const o=m.sk&&m.sk[sk.id];
-      if(o&&o.end>0){const rem=(endOf(o)-t)/1000;if(rem>0)rows.push({rem,n:sk.n+" · "+m.name,k:1});return}
+      if(o&&o.end>0){const rem=(endOf(o)-t)/1000;if(rem>0){rows.push({rem,n:sk.n+" · "+m.name,k:1});return}}
       ready.push({sp:`${base}/sk/${sk.id}`,t:sk.t,n:sk.n+" · "+m.name})})});
   rows.sort((a,b)=>a.rem-b.rem);
   const rd=g("raid");const rt=rd&&rd.s?hms(((rd.e||now())-rd.s)/1000):"--:--:--";
