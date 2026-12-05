@@ -328,8 +328,8 @@ function tick(){
     if(!T.editing)setTime(T,fmt(rem));
     T.bar.style.width=Math.min(100,rem/dur*100)+"%";
     const c=Math.ceil(rem);T.el.classList.toggle("warn",rem<=5);
-    if(c>3)T.warned=-1;
-    if(c<=3&&c!==T.warned&&dur>8){T.warned=c;if(!isMuted(T.id))beep(880,.12,.7,"square")}
+    if(c>5)T.warned=-1;
+    if(c<=5&&c!==T.warned&&dur>8){T.warned=c;if(!isMuted(T.id))beep(880,.12,.7,"square")}
   });
 }
 
