@@ -501,10 +501,11 @@ function tickTitle(){ // 다른 탭/창에 있어도 탭 제목으로 가장 급
   if(t!==lastTitle){lastTitle=t;document.title=t}
 }
 /* ===== 미니 창 (Document Picture-in-Picture) ===== */
-let pipWin=null,pipLast="";
+let pipWin=null,pipLast="",pipBtns="";
 const PIP_CSS=`body{margin:0;background:#18181b;color:#eee;font-family:Jua,"Malgun Gothic",sans-serif;padding:8px;user-select:none}
 .r{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;margin-bottom:4px;border-radius:8px;background:#26262c}
 .r b{font-weight:400;font-size:22px;letter-spacing:1px}.r span{font-size:14px;color:#bbb}
+.r.k{background:#1f2a3a}.sb{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.sb button{flex:1 1 45%;border:0;border-radius:8px;padding:9px 4px;background:#2e2e3a;color:#eee;font:inherit;font-size:14px;cursor:pointer}.sb button:hover{background:#3a3a48}
 .r.w{background:#4a2a1a}.r.w b{color:#ffb454}.top{font-size:13px;color:#999;display:flex;justify-content:space-between;margin-bottom:6px}
 .top b{color:#3ddc97;font-weight:400}.top i{color:#ff6b6b;font-style:normal}.e{color:#777;font-size:13px;text-align:center;padding:14px 0}`;
 function tickPip(){
@@ -513,23 +514,33 @@ function tickPip(){
   timers.forEach(T=>{const r=g("timers/"+T.id);if(!r||!r.s)return;
     const d=r.d||T.dur(),el=(now()-r.s)/1000;let rem=r.l?d-(el-Math.floor(el/d)*d):d-el;
     if(rem>0)rows.push({rem,n:T.nm()})});
+  const ready=[],t=now(); // 파티원 스킬(리저 등)·사망: 진행 중이면 목록, 쓸 수 있으면 버튼
+  for(let pi=0;pi<5;pi++)membersOf(pi).forEach(m=>{const base=`parties/${pi}/${m.id}`;
+    if(m.d&&m.d.end>0){const rem=(endOf(m.d)-t)/1000;if(rem>0)rows.push({rem,n:"🪦 "+m.name,k:1})}
+    skillsOf(m.tag).forEach(sk=>{if(!(sk.t>0))return;const o=m.sk&&m.sk[sk.id];
+      if(o&&o.end>0){const rem=(endOf(o)-t)/1000;if(rem>0)rows.push({rem,n:sk.n+" · "+m.name,k:1});return}
+      ready.push({sp:`${base}/sk/${sk.id}`,t:sk.t,n:sk.n+" · "+m.name})})});
   rows.sort((a,b)=>a.rem-b.rem);
   const rd=g("raid");const rt=rd&&rd.s?hms(((rd.e||now())-rd.s)/1000):"--:--:--";
   const dead=document.getElementById("cnt")?.textContent.match(/사망 (\d+)/)?.[1]||0;
   const esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const h=`<div class="top"><span>⏱ <b>${rt}</b></span>${dead>0?`<i>사망 ${dead}</i>`:""}</div>`+
-    (rows.length?rows.map(x=>`<div class="r${x.rem<=10?" w":""}"><span>${esc(x.n)}</span><b>${fmt(x.rem)}</b></div>`).join(""):`<div class="e">돌아가는 타이머 없음</div>`);
+    (rows.length?rows.map(x=>`<div class="r${x.rem<=10?" w":x.k?" k":""}"><span>${esc(x.n)}</span><b>${fmt(x.rem)}</b></div>`).join(""):`<div class="e">돌아가는 타이머 없음</div>`);
+  const hb=ready.map(x=>`<button data-sp="${esc(x.sp)}" data-t="${x.t}">✨ ${esc(x.n)}</button>`).join("");
   if(h!==pipLast){pipLast=h;pipWin.document.getElementById("v").innerHTML=h}
+  if(hb!==pipBtns){pipBtns=hb;pipWin.document.getElementById("sb").innerHTML=hb} // 버튼은 바뀔 때만 다시 그려 누르는 도중 사라지지 않게
 }
 document.getElementById("pipBtn").onclick=async()=>{
   if(pipWin){pipWin.close();return}
   if(!window.documentPictureInPicture){alert("미니 창은 PC용 Chrome·Edge(116 이상)에서만 됩니다.");return}
   try{
-    pipWin=await documentPictureInPicture.requestWindow({width:260,height:320});
+    pipWin=await documentPictureInPicture.requestWindow({width:280,height:420});
     const d=pipWin.document;d.title="혼테일 미니";
     const lk=d.createElement("link");lk.rel="stylesheet";lk.href="https://fonts.googleapis.com/css2?family=Jua&display=swap";d.head.appendChild(lk);
     const st=d.createElement("style");st.textContent=PIP_CSS;d.head.appendChild(st);
-    const v=d.createElement("div");v.id="v";d.body.appendChild(v);pipLast="";tickPip();
+    const v=d.createElement("div");v.id="v";d.body.appendChild(v);
+    const sb=d.createElement("div");sb.id="sb";sb.className="sb";d.body.appendChild(sb);
+    sb.addEventListener("click",e=>{const b=e.target.closest("button[data-sp]");if(b)dbSet(b.dataset.sp,cdRec(+b.dataset.t))});pipLast="";pipBtns="";tickPip();
     document.getElementById("pipBtn").textContent="📌 미니 창 닫기";
     pipWin.addEventListener("pagehide",()=>{pipWin=null;document.getElementById("pipBtn").textContent="📌 미니 창"});
   }catch(e){pipWin=null;alert("미니 창을 열 수 없습니다: "+e.message)}
