@@ -129,7 +129,7 @@ body.locked #gate{display:flex}
   <div class="ptitle"><h2>원정대 관리</h2><small id="cnt"></small></div>
   <div class="parties" id="parties"></div>
   <div id="sections"></div>
-  <div class="hint">시간을 누르면 수정 (mm:ss) · 스위치 켜기=처음부터 시작, 끄기=처음 시간으로 초기화 · 반복 · 소리 끄기(이 기기만) · 타이머·파티·직업 설정은 공대원 전원에게 실시간으로 공유됩니다</div>
+  <div class="hint">시간을 누르면 수정 (mm:ss) · ON=처음부터 시작, OFF=끄고 처음 시간으로 · ↻=지금부터 다시(패턴 나올 때 눌러 맞추기) · 반복 · 소리 끄기(이 기기만) · 타이머·파티·직업 설정은 공대원 전원에게 실시간으로 공유됩니다</div>
 </main>
 <script>
 /* ===== 서버(실시간 DB) 설정 ===== */
@@ -276,14 +276,14 @@ function build(){
       T.dur=()=>g(`cfg/${it.id}/d`)??it.d;T.nm=()=>g(`cfg/${it.id}/n`)??it.n;
       T.loop=()=>(g(`cfg/${it.id}/l`)??it.l)?1:0;
       const el=document.createElement("div");el.className="timer";
-      el.innerHTML=`<div class="body"><button class="ic loop" title="반복(전원 공통)">${IC_LOOP}</button><button class="ic reset" title="초기화(처음 시간으로)">${IC_RESET}</button><button class="ic mute" title="이 기기에서 소리 끄기"></button>
+      el.innerHTML=`<div class="body"><button class="ic loop" title="반복(전원 공통)">${IC_LOOP}</button><button class="ic reset" title="지금부터 다시 시작 (실제 패턴에 맞춰 다시 맞추기)">${IC_RESET}</button><button class="ic mute" title="이 기기에서 소리 끄기"></button>
         <div class="lb"><span class="em">${S0.em}</span><span class="nmx" title="클릭해서 이름 수정"></span></div><div class="tm"></div><i class="bar"></i></div><button class="go">시작</button>`;
       T.el=el;T.bar=el.querySelector(".bar");T.tm=el.querySelector(".tm");T.go=el.querySelector(".go");
       T.lbe=el.querySelector(".nmx");T.bl=el.querySelector(".loop");T.br=el.querySelector(".reset");T.bm=el.querySelector(".mute");
       T.sync=()=>{if(!T.lbe.querySelector('input')){const t=T.nm();if(T.lbe.textContent!==t)T.lbe.textContent=t}T.bl.classList.toggle("on",!!T.loop());const m=isMuted(T.id);T.bm.classList.toggle("on",m);T.bm.innerHTML=m?IC_OFF:IC_ON};
       T.bl.onclick=()=>{const n=T.loop()?0:1;dbSet(`cfg/${T.id}/l`,n);if(g("timers/"+T.id))dbSet(`timers/${T.id}/l`,n)};
       T.bm.onclick=()=>{local.mute[T.id]=!isMuted(T.id);saveLocal();T.sync()};
-      T.br.onclick=()=>dbSet("timers/"+T.id,null);
+      T.br.onclick=()=>startT(T);
       T.go.onclick=()=>T.vrun?dbSet("timers/"+T.id,null):startT(T);
       T.tm.onclick=()=>{
         if(T.vrun||T.editing||g("timers/"+T.id))return;T.editing=true;
