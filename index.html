@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#131316;--bar:#1a1a1e;--card:#222227;--card2:#2f2f36;--line:#34343c;--text:#ececf1;--mute:#85858f;--acc:#5e5cff;--acc2:#7a78ff;--green:#10a56b;--red:#e5484d;--amber:#f5a524}
+:root{--bg:#131316;--bar:#1a1a1e;--card:#222227;--card2:#2f2f36;--line:#34343c;--text:#ececf1;--mute:#85858f;--acc:#2f7cf6;--acc2:#6aa5ff;--green:#10a56b;--red:#e5484d;--amber:#f5a524}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:"Jua","Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:100vh;font-synthesis:none}
 button,input,select{font-family:inherit}
@@ -22,7 +22,10 @@ header{display:flex;align-items:center;justify-content:center;height:52px;border
 .sub{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bar);color:var(--mute);font-size:14px;flex-wrap:wrap}
 .btn{border:0;border-radius:6px;padding:7px 14px;font-weight:700;font-size:13px;color:#fff;cursor:pointer;background:var(--card2)}
 .btn:hover{filter:brightness(1.15)}
-.btn.green{background:var(--green)}.btn.acc{background:#8b4dff}
+.btn.green{background:var(--green)}.btn.acc{background:var(--acc)}
+.btn{transition:transform .08s ease,filter .15s ease}.btn:active,.mem .row button:active{transform:scale(.97)}
+.h2 .em,.timer .lb .em{display:none}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active,.mem .row button:active{transform:none}}
 .vol{display:flex;align-items:center;gap:6px;color:var(--mute)}
 .vol input{width:90px;accent-color:var(--acc)}
 main{max-width:1180px;margin:0 auto;padding:28px 16px 70px}
@@ -118,13 +121,13 @@ body.locked #gate{display:flex}
 </style>
 </head>
 <body class="locked">
-<div id="gate"><form id="gateForm"><div class="gt">🐲 에필로그 혼테일 타이머</div><input id="gateIn" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호"><button class="btn acc" type="submit">입장</button><div id="gateErr"></div></form></div>
-<header>🐲 에필로그 혼테일</header>
-<div class="raid" id="raid"><span class="rl">⏱ 레이드 경과</span><b id="rt">00:00:00</b><button class="btn green" id="rGo">시작</button><button class="btn" id="rStop">종료</button><button class="btn" id="rReset">초기화</button><small id="rs"></small></div>
+<div id="gate"><form id="gateForm"><div class="gt">에필로그 혼테일 타이머</div><input id="gateIn" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호"><button class="btn acc" type="submit">입장</button><div id="gateErr"></div></form></div>
+<header>에필로그 혼테일</header>
+<div class="raid" id="raid"><span class="rl">레이드 경과</span><b id="rt">00:00:00</b><button class="btn green" id="rGo">시작</button><button class="btn" id="rStop">종료</button><button class="btn" id="rReset">초기화</button><small id="rs"></small></div>
 <div class="sub"><span>입장과 동시에 눌러주세요.</span><span id="conn" style="font-size:12px">○ 연결 중…</span><span id="clk" style="font-size:12px"></span><button class="btn green" id="startAll">시작</button><button class="btn" id="resetAll" title="모든 타이머를 멈추고 처음 시간으로 되돌립니다(전원 적용)">전체 리셋</button>
-  <span class="vol">🔊<input type="range" id="vol" min="0" max="100"></span>
+  <span class="vol">볼륨<input type="range" id="vol" min="0" max="100"></span>
   <span class="vol">사망 <input class="tin" id="dDur"></span><button class="btn" id="jobBtn">직업·스킬 설정</button>
-  <button class="btn" id="pipBtn" title="게임 위에 떠 있는 작은 타이머 창 (Chrome·Edge PC)">📌 미니 창</button><button class="btn acc" id="testSnd">소리 테스트</button><button class="btn" id="resetCfg" title="직접 바꾼 타이머 시간을 기본값(40초, 5분 등)으로 되돌립니다(전원 적용)">기본 시간 복원</button></div>
+  <button class="btn" id="pipBtn" title="게임 위에 떠 있는 작은 타이머 창 (Chrome·Edge PC)">미니 창</button><button class="btn acc" id="testSnd">소리 테스트</button><button class="btn" id="resetCfg" title="직접 바꾼 타이머 시간을 기본값(40초, 5분 등)으로 되돌립니다(전원 적용)">기본 시간 복원</button></div>
 <main>
   <div class="ptitle"><h2>원정대 관리</h2><small id="cnt"></small></div>
   <div class="parties" id="parties"></div>
@@ -525,7 +528,7 @@ function tickPip(){
   const rd=g("raid");const rt=rd&&rd.s?hms(((rd.e||now())-rd.s)/1000):"--:--:--";
   const dead=document.getElementById("cnt")?.textContent.match(/사망 (\d+)/)?.[1]||0;
   const esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const h=`<div class="top"><span>⏱ <b>${rt}</b></span>${dead>0?`<i>사망 ${dead}</i>`:""}</div>`+
+  const h=`<div class="top"><span>경과 <b>${rt}</b></span>${dead>0?`<i>사망 ${dead}</i>`:""}</div>`+
     (rows.length?rows.map(x=>`<div class="r${x.rem<=10?" w":x.k?" k":""}"><span>${esc(x.n)}</span><b>${fmt(x.rem)}</b></div>`).join(""):`<div class="e">돌아가는 타이머 없음</div>`);
   const hb=ready.map(x=>`<button data-sp="${esc(x.sp)}" data-t="${x.t}">✨ ${esc(x.n)}</button>`).join("");
   if(h!==pipLast){pipLast=h;pipWin.document.getElementById("v").innerHTML=h}
@@ -542,8 +545,8 @@ document.getElementById("pipBtn").onclick=async()=>{
     const v=d.createElement("div");v.id="v";d.body.appendChild(v);
     const sb=d.createElement("div");sb.id="sb";sb.className="sb";d.body.appendChild(sb);
     sb.addEventListener("click",e=>{const b=e.target.closest("button[data-sp]");if(b)dbSet(b.dataset.sp,cdRec(+b.dataset.t))});pipLast="";pipBtns="";tickPip();
-    document.getElementById("pipBtn").textContent="📌 미니 창 닫기";
-    pipWin.addEventListener("pagehide",()=>{pipWin=null;document.getElementById("pipBtn").textContent="📌 미니 창"});
+    document.getElementById("pipBtn").textContent="미니 창 닫기";
+    pipWin.addEventListener("pagehide",()=>{pipWin=null;document.getElementById("pipBtn").textContent="미니 창"});
   }catch(e){pipWin=null;alert("미니 창을 열 수 없습니다: "+e.message)}
 };
 function loop(){tick();tickMembers();tickRaid();tickTitle();tickPip()}
